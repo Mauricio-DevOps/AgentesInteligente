@@ -1,0 +1,6 @@
+@AgentesInteligentes_HostAddress = http://localhost:5216
+
+GET {{AgentesInteligentes_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
