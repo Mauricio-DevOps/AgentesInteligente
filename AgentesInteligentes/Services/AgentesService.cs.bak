@@ -1,0 +1,42 @@
+﻿using System;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace AgentesInteligentes.Services
+{
+    public class AgentesService : IAgentesService
+    {
+        public async Task ProcessarDiretorio(string diretorioOrigem, string diretorioResumo, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(diretorioOrigem))
+                throw new ArgumentException("DiretÃ³rio de origem Ã© obrigatÃ³rio.", nameof(diretorioOrigem));
+
+            if (string.IsNullOrWhiteSpace(diretorioResumo))
+                throw new ArgumentException("DiretÃ³rio de resumo Ã© obrigatÃ³rio.", nameof(diretorioResumo));
+
+            if (!Directory.Exists(diretorioOrigem))
+                throw new DirectoryNotFoundException($"DiretÃ³rio de origem nÃ£o encontrado: {diretorioOrigem}");
+
+            Directory.CreateDirectory(diretorioResumo);
+
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var arquivos = Directory.EnumerateFiles(diretorioOrigem, "*", SearchOption.AllDirectories).ToList();
+
+            var linhas = arquivos.Select(caminhoCompleto =>
+            {
+                var info = new FileInfo(caminhoCompleto);
+                var relativo = Path.GetRelativePath(diretorioOrigem, caminhoCompleto);
+                return $"{relativo}\t{info.Length}\t{info.LastWriteTimeUtc:O}";
+            }).ToList();
+
+            var arquivoResumo = Path.Combine(diretorioResumo, "resumo.txt");
+            await File.WriteAllLinesAsync(arquivoResumo, linhas, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), cancellationToken);
+        }
+    }
+}
+
+
